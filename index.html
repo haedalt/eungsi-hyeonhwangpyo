@@ -242,7 +242,7 @@ h3{font-size:17px;margin:22px 0 8px}
         g2: { subj: [{ n: '미적분Ⅰ', all: true }], mode: 'mixed', over: '' } },
       { date: '12월 15일(화)', p: '2교시', time: '11:05~11:55',
         g1: { subj: [{ n: '정보' }, { n: '한문' }], mode: 'mixed', over: '' },
-        g2: { subj: [{ n: '물리학Ⅰ', exp: '1:8,2:3,3:4,4:17,5:12,6:13,7:5,8:3,9:6,10:2' }], mode: 'mixed', over: '' } },
+        g2: { subj: [{ n: '물리학', exp: '1:8,2:3,3:4,4:17,5:12,6:13,7:5,8:3,9:6,10:2' }], mode: 'mixed', over: '' } },
       { date: '12월 16일(수)', p: '1교시', time: '9:40~10:30',
         g1: { subj: [{ n: '통합과학2', all: true }], mode: 'mixed', over: '' },
         g2: { subj: [{ n: '세포와 물질대사', exp: '1:12,2:4,3:14,4:12,5:16,6:13,7:13,8:9,9:9,10:9' }], mode: 'mixed', over: '' } },
@@ -284,6 +284,7 @@ h3{font-size:17px;margin:22px 0 8px}
   function parseRoster(rows, cfg, opts) {
     opts = opts || {};
     const known = allSubjects(cfg); const kn = known.map(norm);
+    const kfind = t => { const a = norm(t); let k = kn.indexOf(a); if (k < 0 && /1$/.test(a)) k = kn.indexOf(a.slice(0, -1)); return k; };
     const out = new Map(); const warnings = []; let needGrade = false;
     rows = (rows || []).map(r => (r || []).map(v => v == null ? '' : String(v).trim()));
     let h = rows.findIndex((r, i) => i < 15 && r.some(v => /학번|이름|성명|학생명/.test(v.replace(/\s/g, ''))));
@@ -295,7 +296,7 @@ h3{font-size:17px;margin:22px 0 8px}
     const gm = ctx.match(/([1-3])\s*학년/);
     const ctxG = gm ? +gm[1] : (+opts.grade || 0);
     let usedGrade = '';
-    const subjCol = head.map(v => { const k = kn.indexOf(norm(v)); return k >= 0 ? known[k] : null; });
+    const subjCol = head.map(v => { const k = kfind(v); return k >= 0 ? known[k] : null; });
     const body = h >= 0 ? rows.slice(h + 1) : rows;
     const idx = new Set(Object.values(ci).filter(i => i >= 0));
     body.forEach((r, ri) => {
@@ -317,14 +318,14 @@ h3{font-size:17px;margin:22px 0 8px}
         if (r.some(v => /\d/.test(v))) warnings.push(`${(h + 2 + ri)}행: 학번을 읽지 못했습니다`); return;
       }
       let name = ci.name >= 0 ? r[ci.name] : '';
-      if (h < 0) name = r.find(v => v && !/^\d+$/.test(v) && kn.indexOf(norm(v)) < 0) || '';
+      if (h < 0) name = r.find(v => v && !/^\d+$/.test(v) && kfind(v) < 0) || '';
       const key = sid(g, c, n);
       const st = out.get(key) || { g, c, n, name: '', subj: new Set() };
       if (name && !st.name) st.name = name;
       r.forEach((v, j) => {
         if (!v || idx.has(j)) return;
         if (subjCol[j]) { if (!/^(x|X|-|0|N|n|미선택|미응시|×)$/.test(v)) st.subj.add(subjCol[j]); return; }
-        v.split(/[,/·\n|]+/).forEach(t => { const k = kn.indexOf(norm(t)); if (k >= 0) st.subj.add(known[k]); });
+        v.split(/[,/·\n|]+/).forEach(t => { const k = kfind(t); if (k >= 0) st.subj.add(known[k]); });
       });
       out.set(key, st);
     });
@@ -497,6 +498,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const clone = o => JSON.parse(JSON.stringify(o));
 const KEY = 'eungsi-cfg-v1';
 let cfg; try { cfg = JSON.parse(localStorage.getItem(KEY)) || clone(E.DEFAULTS); } catch (e) { cfg = clone(E.DEFAULTS); }
+// 예전에 저장된 설정의 과목 이름 고치기 (물리학Ⅰ → 물리학)
+cfg.periods.forEach(p => ['g1', 'g2'].forEach(k => (p[k].subj || []).forEach(x => { if (x.n === '물리학Ⅰ') x.n = '물리학'; })));
 let roster = null, result = null, selKey = null;
 const teachers = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
