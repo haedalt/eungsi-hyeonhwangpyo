@@ -381,12 +381,12 @@ h3{font-size:17px;margin:22px 0 8px}
     sheets.forEach(sh => {
       sh.list.sort((a, b) => a.c - b.c || a.n - b.n);
       const cls = [...new Set(sh.list.map(s => s.c))];
-      let txt = `${sh.g}학년 ${cls.map(c => c + '반').join(', ')}`;
+      sh.cls = `${sh.g}학년 ${cls.map(c => c + '반').join(', ')}`; // 응시현황표에 들어가는 글자
+      sh.note = '';                                                   // 앱 목록에만 보이는 참고
       if (sh.seat === 'home' || sh.seat === 'away') {
         const a = sh.list[0].n, b = sh.list[sh.list.length - 1].n;
-        txt += ` (${sh.seat === 'home' ? '본 반' : '이동반'} ${a}~${b}번)`;
+        sh.note = ` · ${sh.seat === 'home' ? '본 반' : '이동반'} ${a}~${b}번`;
       }
-      sh.cls = txt;
       const [rg, rc] = rk(sh.room); sh.roomTxt = `${rg}학년 ${rc}반 교실`; sh.rg = rg; sh.rc = rc;
     });
     sheets.sort((a, b) => a.pi - b.pi || a.rg - b.rg || a.rc - b.rc || (a.g === a.rg ? -1 : 0) - (b.g === b.rg ? -1 : 0) || a.subj.localeCompare(b.subj, 'ko'));
@@ -651,7 +651,7 @@ function renderList() {
   const tot = L.reduce((a, s) => a + s.list.length, 0);
   $('outTitle').textContent = L.length ? `3. ${$('fSubj').value} 응시현황표 ${L.length}장 · ${tot}명` : '3. 응시현황표';
   L.forEach(s => { const w = `${s.date} ${s.p}`; if (w !== last) { html += `<h4>${esc(w)}</h4>`; last = w; }
-    html += `<div class="it${s.key === selKey ? ' sel' : ''}" data-k="${esc(s.key)}" tabindex="0" role="button"><b>${esc(s.roomTxt)} · ${esc(s.subj)}</b><em>${s.list.length}명</em><span>${esc(s.cls)}</span></div>`; });
+    html += `<div class="it${s.key === selKey ? ' sel' : ''}" data-k="${esc(s.key)}" tabindex="0" role="button"><b>${esc(s.roomTxt)} · ${esc(s.subj)}</b><em>${s.list.length}명</em><span>${esc(s.cls)}${esc(s.note || '')}</span></div>`; });
   $('list').innerHTML = html || `<p class="muted" style="padding:14px">${roster ? '이 교과를 응시하는 학생이 명단에 없습니다.' : '선택과목은 학생 명단을 올려야 만들 수 있습니다.'}</p>`;
   if (!L.some(s => s.key === selKey)) selKey = L[0] ? L[0].key : null;
   $('dlSel').textContent = L.length ? `${L.length}장 한글 파일로 받기` : '받을 표 없음';
